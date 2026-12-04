@@ -775,12 +775,14 @@ const EXT_ICON_128: &[u8] = include_bytes!("../../../extensions/tax-gov-zreports
 
 const EXT_MOD_CONFIG: &str = include_str!("../../../extensions/tax-gov-zreports/modules/config.js");
 const EXT_MOD_ZIP: &str = include_str!("../../../extensions/tax-gov-zreports/modules/zip.js");
+const EXT_MOD_XLSX_UTILS: &str = include_str!("../../../extensions/tax-gov-zreports/modules/xlsx-utils.js");
 const EXT_MOD_EXCEL: &str = include_str!("../../../extensions/tax-gov-zreports/modules/excel.js");
 const EXT_MOD_INCOME_BOOK_EXCEL: &str = include_str!("../../../extensions/tax-gov-zreports/modules/income-book-excel.js");
 const EXT_MOD_GENERAL_BOOK_EXCEL: &str = include_str!("../../../extensions/tax-gov-zreports/modules/general-book-excel.js");
 const EXT_MOD_DOWNLOADER: &str = include_str!("../../../extensions/tax-gov-zreports/modules/downloader.js");
 const EXT_MOD_DATE_UTILS: &str = include_str!("../../../extensions/tax-gov-zreports/modules/date-utils.js");
 const EXT_MOD_CABINET: &str = include_str!("../../../extensions/tax-gov-zreports/modules/cabinet-interactor.js");
+const EXT_MOD_TAX_ACCOUNT_SCRAPER: &str = include_str!("../../../extensions/tax-gov-zreports/modules/tax-account-scraper.js");
 const EXT_MOD_SCRAPER: &str = include_str!("../../../extensions/tax-gov-zreports/modules/table-scraper.js");
 const EXT_MOD_EXPORTER_SINGLE: &str = include_str!("../../../extensions/tax-gov-zreports/modules/exporter-single.js");
 const EXT_MOD_EXPORTER_ALL: &str = include_str!("../../../extensions/tax-gov-zreports/modules/exporter-all.js");
@@ -944,6 +946,12 @@ pub fn export_chrome_extension(as_zip: Option<bool>) -> Result<Option<String>, S
     .map_err(|e| e.to_string())?;
 
     fs::write(
+        modules_dir.join("xlsx-utils.js"),
+        get_extension_file_str("modules/xlsx-utils.js", EXT_MOD_XLSX_UTILS),
+    )
+    .map_err(|e| e.to_string())?;
+
+    fs::write(
         modules_dir.join("excel.js"),
         get_extension_file_str("modules/excel.js", EXT_MOD_EXCEL),
     )
@@ -976,6 +984,12 @@ pub fn export_chrome_extension(as_zip: Option<bool>) -> Result<Option<String>, S
     fs::write(
         modules_dir.join("cabinet-interactor.js"),
         get_extension_file_str("modules/cabinet-interactor.js", EXT_MOD_CABINET),
+    )
+    .map_err(|e| e.to_string())?;
+
+    fs::write(
+        modules_dir.join("tax-account-scraper.js"),
+        get_extension_file_str("modules/tax-account-scraper.js", EXT_MOD_TAX_ACCOUNT_SCRAPER),
     )
     .map_err(|e| e.to_string())?;
 

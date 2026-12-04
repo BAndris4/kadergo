@@ -100,6 +100,7 @@ window.KaderGo = window.KaderGo || {};
       let singleFormat = 'zip';
       let allFormat = 'zip';
       let bookFormat = 'book'; // 'book' (single xlsx) | 'zip' (book + monthly files)
+      let bookIncludeMonthlyZip = false;
       let bookTaxSystem = initialOptions.initialTaxSystem || 'single_tax'; // 'single_tax' | 'general_tax'
       const cachedGroup = (function () {
         if (initialOptions.detectedGroup) return initialOptions.detectedGroup;
@@ -140,6 +141,8 @@ window.KaderGo = window.KaderGo || {};
         formatOptionsWrap,
         incomeQuartersRow,
         incomeQuartersToggle,
+        incomeMonthlyZipRow,
+        incomeMonthlyZipToggle,
         btnDetectGroup,
         groupBadge,
         fileSection,
@@ -285,6 +288,29 @@ window.KaderGo = window.KaderGo || {};
         });
       }
 
+      if (incomeMonthlyZipRow) {
+        incomeMonthlyZipRow.addEventListener('click', (e) => {
+          if (incomeMonthlyZipToggle && !e.target.closest('.kadergo-switch')) {
+            incomeMonthlyZipToggle.checked = !incomeMonthlyZipToggle.checked;
+            incomeMonthlyZipToggle.dispatchEvent(new Event('change'));
+          }
+        });
+      }
+
+      if (incomeMonthlyZipToggle) {
+        incomeMonthlyZipToggle.checked = bookIncludeMonthlyZip;
+        if (incomeMonthlyZipRow) {
+          incomeMonthlyZipRow.classList.toggle('active', bookIncludeMonthlyZip);
+        }
+        incomeMonthlyZipToggle.addEventListener('change', (e) => {
+          bookIncludeMonthlyZip = e.target.checked;
+          if (incomeMonthlyZipRow) {
+            incomeMonthlyZipRow.classList.toggle('active', bookIncludeMonthlyZip);
+          }
+          updateView();
+        });
+      }
+
       if (btnDetectGroup) {
         btnDetectGroup.addEventListener('click', (e) => {
           e.preventDefault();
@@ -345,6 +371,9 @@ window.KaderGo = window.KaderGo || {};
 
         if (incomeQuartersRow) {
           incomeQuartersRow.style.setProperty('display', (activeMode === 'income_book' && bookTaxSystem === 'single_tax') ? 'flex' : 'none', 'important');
+        }
+        if (incomeMonthlyZipRow) {
+          incomeMonthlyZipRow.style.setProperty('display', (activeMode === 'income_book' && bookTaxSystem === 'single_tax') ? 'flex' : 'none', 'important');
         }
         if (systemSection) {
           systemSection.style.setProperty('display', (activeMode === 'income_book') ? 'flex' : 'none', 'important');
@@ -436,6 +465,7 @@ window.KaderGo = window.KaderGo || {};
             formatSection.classList.add('hidden');
             formatSection.style.setProperty('display', 'none', 'important');
             if (incomeQuartersRow) incomeQuartersRow.style.setProperty('display', 'none', 'important');
+            if (incomeMonthlyZipRow) incomeMonthlyZipRow.style.setProperty('display', 'none', 'important');
             formatOptionsWrap.innerHTML = '';
 
             fileChipsWrap.innerHTML = '';
@@ -475,6 +505,7 @@ window.KaderGo = window.KaderGo || {};
             formatSection.classList.add('hidden');
             formatSection.style.setProperty('display', 'none', 'important');
             if (incomeQuartersRow) incomeQuartersRow.style.setProperty('display', 'none', 'important');
+            if (incomeMonthlyZipRow) incomeMonthlyZipRow.style.setProperty('display', 'none', 'important');
             fileChipsWrap.innerHTML = `
               <span class="kadergo-file-chip" style="opacity: 0.7;">
                 ${icons.calendar}<span>${singleTitle}</span>
@@ -508,6 +539,7 @@ window.KaderGo = window.KaderGo || {};
             formatSection.classList.add('hidden');
             formatSection.style.setProperty('display', 'none', 'important');
             if (incomeQuartersRow) incomeQuartersRow.style.setProperty('display', 'none', 'important');
+            if (incomeMonthlyZipRow) incomeMonthlyZipRow.style.setProperty('display', 'none', 'important');
             formatOptionsWrap.innerHTML = '';
 
             fileChipsWrap.innerHTML = '';
@@ -546,6 +578,7 @@ window.KaderGo = window.KaderGo || {};
             formatSection.classList.add('hidden');
             formatSection.style.setProperty('display', 'none', 'important');
             if (incomeQuartersRow) incomeQuartersRow.style.setProperty('display', 'none', 'important');
+            if (incomeMonthlyZipRow) incomeMonthlyZipRow.style.setProperty('display', 'none', 'important');
             fileChipsWrap.innerHTML = `
               <span class="kadergo-file-chip" style="opacity: 0.7;">
                 ${icons.calendar}<span>Вкажіть період (дати «з» та «по») у кабінеті</span>
@@ -605,12 +638,13 @@ window.KaderGo = window.KaderGo || {};
             effectiveIntervals = DateUtils.splitDateRangeIntoMonthlyIntervals(currentFromStr, currentToStr);
           }
 
-          bookFormat = 'book';
+          bookFormat = (!isGeneral && bookIncludeMonthlyZip) ? 'zip' : 'book';
           formatOptionsWrap.innerHTML = '';
           if (isGeneral) {
             formatSection.classList.add('hidden');
             formatSection.style.setProperty('display', 'none', 'important');
             if (incomeQuartersRow) incomeQuartersRow.style.setProperty('display', 'none', 'important');
+            if (incomeMonthlyZipRow) incomeMonthlyZipRow.style.setProperty('display', 'none', 'important');
           } else {
             formatSection.classList.remove('hidden');
             formatSection.style.setProperty('display', 'flex', 'important');
@@ -618,14 +652,20 @@ window.KaderGo = window.KaderGo || {};
               incomeQuartersRow.style.setProperty('display', 'flex', 'important');
               incomeQuartersRow.classList.toggle('active', bookQuarters);
             }
+            if (incomeMonthlyZipRow) {
+              incomeMonthlyZipRow.style.setProperty('display', 'flex', 'important');
+              incomeMonthlyZipRow.classList.toggle('active', bookIncludeMonthlyZip);
+            }
           }
 
           fileChipsWrap.innerHTML = '';
-          let generalSurname = '';
-          if (isGeneral && Cabinet && typeof Cabinet.getTaxpayerInfo === 'function') {
+          let taxpayerSurname = '';
+          if (Cabinet && typeof Cabinet.getTaxpayerInfo === 'function') {
             const tp = Cabinet.getTaxpayerInfo();
-            if (window.KaderGo.GeneralBookExcel && typeof window.KaderGo.GeneralBookExcel.extractTaxpayerSurname === 'function') {
-              generalSurname = window.KaderGo.GeneralBookExcel.extractTaxpayerSurname(tp.name);
+            if (window.KaderGo.XlsxUtils && typeof window.KaderGo.XlsxUtils.extractTaxpayerSurname === 'function') {
+              taxpayerSurname = window.KaderGo.XlsxUtils.extractTaxpayerSurname(tp.name);
+            } else if (window.KaderGo.GeneralBookExcel && typeof window.KaderGo.GeneralBookExcel.extractTaxpayerSurname === 'function') {
+              taxpayerSurname = window.KaderGo.GeneralBookExcel.extractTaxpayerSurname(tp.name);
             }
           }
 
@@ -633,8 +673,8 @@ window.KaderGo = window.KaderGo || {};
             const zipChip = document.createElement('span');
             zipChip.className = 'kadergo-file-chip kadergo-file-chip-zip';
             const zipName = isGeneral
-              ? (generalSurname ? `Книга_загальна_система_${generalSurname}_${selectedYear}.zip` : `Книга_загальна_система_${selectedYear}.zip`)
-              : `Книга_обліку_доходів_${selectedYear}_рік.zip`;
+              ? (taxpayerSurname ? `Книга_загальна_система_${taxpayerSurname}_${selectedYear}.zip` : `Книга_загальна_система_${selectedYear}.zip`)
+              : (taxpayerSurname ? `Книга_обліку_доходів_${taxpayerSurname}_${selectedYear}_рік.zip` : `Книга_обліку_доходів_${selectedYear}_рік.zip`);
             zipChip.innerHTML = `${icons.archive}<span>${zipName}</span>`;
             fileChipsWrap.appendChild(zipChip);
             effectiveIntervals.forEach((it, idx) => {
@@ -648,8 +688,8 @@ window.KaderGo = window.KaderGo || {};
             const bookChip = document.createElement('span');
             bookChip.className = 'kadergo-file-chip kadergo-file-chip-gold';
             const fileName = isGeneral
-              ? (generalSurname ? `Книга загальна система ${generalSurname} ${selectedYear}.xlsx` : `Книга загальна система ${selectedYear}.xlsx`)
-              : `Книга обліку доходів єдиний за ${selectedYear} рік.xlsx`;
+              ? (taxpayerSurname ? `Книга загальна система ${taxpayerSurname} ${selectedYear}.xlsx` : `Книга загальна система ${selectedYear}.xlsx`)
+              : (taxpayerSurname ? `Книга обліку доходів єдиний ${taxpayerSurname} за ${selectedYear} рік.xlsx` : `Книга обліку доходів єдиний за ${selectedYear} рік.xlsx`);
             bookChip.innerHTML = `${icons.bookOpen}<span>${fileName}</span>`;
             fileChipsWrap.appendChild(bookChip);
           }
@@ -831,6 +871,7 @@ window.KaderGo = window.KaderGo || {};
             toStr,
             intervals,
             includeQuarters: bookQuarters,
+            fopGroup: (cachedGroup === '1' || cachedGroup === '2' || cachedGroup === '3') ? cachedGroup : null,
             taxSystem: bookTaxSystem,
             flow
           });

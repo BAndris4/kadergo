@@ -223,6 +223,7 @@ window.KaderGo = window.KaderGo || {};
             intervals: modalRes.intervals,
             exportFormat: modalRes.format || 'book',
             includeQuarters: modalRes.includeQuarters !== false,
+            fopGroup: modalRes.fopGroup || null,
             taxSystem: modalRes.taxSystem || 'single_tax',
             flow: modalRes.flow,
             onStart: () => setLoadingState(true, 'Підготовка...'),

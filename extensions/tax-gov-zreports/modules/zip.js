@@ -54,19 +54,26 @@ window.KaderGo = window.KaderGo || {};
       const out = new Uint8Array(totalSize);
       const view = new DataView(out.buffer);
 
+      const now = new Date();
+      const dosYear = Math.max(1980, now.getFullYear()) - 1980;
+      const dosDate = ((dosYear & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+      const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((Math.floor(now.getSeconds() / 2)) & 0x1F);
+
       let offset = 0;
       const centralOffsets = [];
 
       // Local headers + data
       for (const f of this.files) {
         centralOffsets.push(offset);
+        const isAscii = /^[\x00-\x7F]*$/.test(f.name);
+        const flags = isAscii ? 0x0000 : 0x0800;
 
         view.setUint32(offset, 0x04034b50, true);
         view.setUint16(offset + 4, 20, true);
-        view.setUint16(offset + 6, 0x0800, true); // UTF-8
+        view.setUint16(offset + 6, flags, true);
         view.setUint16(offset + 8, 0, true);      // stored
-        view.setUint16(offset + 10, 0x4000, true);
-        view.setUint16(offset + 12, 0x5600, true);
+        view.setUint16(offset + 10, dosTime, true);
+        view.setUint16(offset + 12, dosDate, true);
         view.setUint32(offset + 14, f.crc, true);
         view.setUint32(offset + 18, f.size, true);
         view.setUint32(offset + 22, f.size, true);
@@ -85,14 +92,16 @@ window.KaderGo = window.KaderGo || {};
       for (let i = 0; i < this.files.length; i++) {
         const f = this.files[i];
         const localOffset = centralOffsets[i];
+        const isAscii = /^[\x00-\x7F]*$/.test(f.name);
+        const flags = isAscii ? 0x0000 : 0x0800;
 
         view.setUint32(offset, 0x02014b50, true);
         view.setUint16(offset + 4, 20, true);
         view.setUint16(offset + 6, 20, true);
-        view.setUint16(offset + 8, 0x0800, true);
+        view.setUint16(offset + 8, flags, true);
         view.setUint16(offset + 10, 0, true);
-        view.setUint16(offset + 12, 0x4000, true);
-        view.setUint16(offset + 14, 0x5600, true);
+        view.setUint16(offset + 12, dosTime, true);
+        view.setUint16(offset + 14, dosDate, true);
         view.setUint32(offset + 16, f.crc, true);
         view.setUint32(offset + 20, f.size, true);
         view.setUint32(offset + 24, f.size, true);

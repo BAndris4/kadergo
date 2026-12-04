@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KaderGo - Експорт в Excel",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Експорт та завантаження даних про оборот з кабінету платника податків у файл Excel (.xlsx) для системи KaderGo.",
   "permissions": [
     "activeTab",
@@ -37,6 +37,7 @@
       "js": [
         "modules/config.js",
         "modules/zip.js",
+        "modules/xlsx-utils.js",
         "modules/excel.js",
         "modules/income-book-excel.js",
         "modules/general-book-excel.js",

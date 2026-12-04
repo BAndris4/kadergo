@@ -285,6 +285,20 @@
           </label>
         </div>
       </div>
+      <div class="kadergo-quarters-row" id="kg-income-monthly-zip-row" title="Додати щомісячні файли обороту (січень, лютий, ...) у єдиний ZIP-архів" style="display: none;">
+        <div class="kadergo-quarters-row-left">
+          <span class="kadergo-quarters-icon">${icons?.archive || ''}</span>
+          <span class="kadergo-quarters-title">Додати помісячний оборот (ZIP)</span>
+        </div>
+        <div class="kadergo-quarters-row-right">
+          <label class="kadergo-switch" title="Зберегти Книгу та щомісячні звіти у ZIP">
+            <input type="checkbox" id="kg-income-monthly-zip-toggle" class="kadergo-switch-input" />
+            <span class="kadergo-switch-track">
+              <span class="kadergo-switch-thumb"></span>
+            </span>
+          </label>
+        </div>
+      </div>
     `;
 
     // 6. File Chips Section
@@ -420,6 +434,8 @@
       formatOptionsWrap: formatSection.querySelector('#kg-format-options'),
       incomeQuartersRow: formatSection.querySelector('#kg-income-quarters-row'),
       incomeQuartersToggle: formatSection.querySelector('#kg-income-quarters-toggle'),
+      incomeMonthlyZipRow: formatSection.querySelector('#kg-income-monthly-zip-row'),
+      incomeMonthlyZipToggle: formatSection.querySelector('#kg-income-monthly-zip-toggle'),
       btnDetectGroup: formatSection.querySelector('#kg-btn-detect-group'),
       groupBadge: formatSection.querySelector('#kg-group-badge'),
       fileSection,

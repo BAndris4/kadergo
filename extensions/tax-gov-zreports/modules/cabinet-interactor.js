@@ -924,41 +924,133 @@ window.KaderGo = window.KaderGo || {};
     }, 120);
   }
 
+  function extractTaxpayerFromJsonObj(obj, depth = 0) {
+    if (!obj || typeof obj !== 'object' || depth > 3) return { name: '', code: '' };
+    let name = '';
+    let code = '';
+
+    if (typeof obj.fullName === 'string' && obj.fullName.trim()) name = obj.fullName.trim();
+    else if (typeof obj.name === 'string' && obj.name.trim()) name = obj.name.trim();
+    else if (typeof obj.fio === 'string' && obj.fio.trim()) name = obj.fio.trim();
+    else if (typeof obj.pib === 'string' && obj.pib.trim()) name = obj.pib.trim();
+    else if (obj.lastName && obj.firstName) {
+      name = [obj.lastName, obj.firstName, obj.middleName || obj.patronymic || ''].filter(Boolean).join(' ').trim();
+    }
+
+    const rawCode = obj.tin || obj.ipn || obj.edrpou || obj.taxId || obj.rnokpp || obj.code;
+    if (rawCode && /^\d{8,10}$/.test(String(rawCode).trim())) {
+      code = String(rawCode).trim();
+    }
+
+    if (name && code) return { name, code };
+
+    const nestedKeys = ['user', 'taxpayer', 'payer', 'account', 'profile', 'data', 'currentUser'];
+    for (const key of nestedKeys) {
+      if (obj[key] && typeof obj[key] === 'object') {
+        const sub = extractTaxpayerFromJsonObj(obj[key], depth + 1);
+        if (!name && sub.name) name = sub.name;
+        if (!code && sub.code) code = sub.code;
+        if (name && code) break;
+      }
+    }
+    return { name, code };
+  }
+
+  function isInvalidMenuNoise(str) {
+    if (!str) return false;
+    const lower = String(str).toLowerCase();
+    return /(карта|календар|бланки|реєстри|кабінет|податкова)/.test(lower);
+  }
+
   function getTaxpayerInfo() {
     let name = '';
     let code = '';
     try {
-      if (typeof sessionStorage !== 'undefined') {
-        name = sessionStorage.getItem('kadergo_taxpayer_name') || '';
-        code = sessionStorage.getItem('kadergo_taxpayer_code') || '';
+      // 1. Primary source: cp-user-header .org-name (read textContent because d-none d-xl-block hides innerText on narrower screens)
+      const orgEl = document.querySelector('cp-user-header .org-name, .org-name');
+      if (orgEl) {
+        const orgTxt = (orgEl.textContent || '').replace(/\s+/g, ' ').trim();
+        if (orgTxt) {
+          const leadMatch = orgTxt.match(/^(\d{8,10})\s+(.+)$/);
+          if (leadMatch) {
+            code = leadMatch[1];
+            name = leadMatch[2].trim();
+          } else {
+            const cm = orgTxt.match(/\b(\d{8,10})\b/);
+            if (cm) code = cm[1];
+            const cleanedName = orgTxt.replace(/\b\d{8,10}\b/g, '').replace(/\s+/g, ' ').trim();
+            if (cleanedName) name = cleanedName;
+          }
+        }
       }
+
+      // 2. Secondary source: full cp-user-header textContent
       if (!name || !code) {
-        const headerText = document.querySelector('header, .navbar, .header, app-header, nav, .user-profile, .user-name')?.innerText || '';
-        if (!code) {
-          const m = headerText.match(/\b\d{8,10}\b/);
-          if (m) code = m[0];
-        }
-        if (!name) {
-          const pibMatch = headerText.match(/([А-ЯІЇЄҐ'][а-яіїєґ']+\s+[А-ЯІЇЄҐ'][а-яіїєґ']+\s+[А-ЯІЇЄҐ'][а-яіїєґ']+)/);
-          if (pibMatch) name = pibMatch[1];
+        const userHeaderEl = document.querySelector('cp-user-header');
+        if (userHeaderEl) {
+          const uhTxt = (userHeaderEl.textContent || '').replace(/\s+/g, ' ').trim();
+          const m = uhTxt.match(/(\d{8,10})\s+([А-ЯІЇЄҐ][А-ЯІЇЄҐа-яіїєґ'’\-]+(?:\s+[А-ЯІЇЄҐ][А-ЯІЇЄҐа-яіїєґ'’\-]+){1,2})/);
+          if (m) {
+            if (!code) code = m[1];
+            if (!name) name = m[2].trim();
+          } else if (!code) {
+            const cm = uhTxt.match(/\b(\d{8,10})\b/);
+            if (cm) code = cm[1];
+          }
         }
       }
+
+      // 3. Tertiary source: short user-name-link fallback (e.g. "ДОДОЇ С.С.")
+      if (!name) {
+        const shortEl = document.querySelector('cp-user-header .user-name-link, .user-name-link');
+        if (shortEl) {
+          const shortTxt = (shortEl.textContent || '').replace(/\s+/g, ' ').trim();
+          if (shortTxt && !isInvalidMenuNoise(shortTxt)) {
+            name = shortTxt;
+          }
+        }
+      }
+
+      // 4. Fourth source: sessionStorage & localStorage JSON entries
       if (!name || !code) {
         const checkStorage = (store) => {
           for (let i = 0; i < store.length; i++) {
             const k = store.key(i);
+            if (!k || k.startsWith('kadergo_')) continue;
             const v = store.getItem(k);
-            if (v && v.includes('{') && (v.includes('fullName') || v.includes('name') || v.includes('tin') || v.includes('ipn') || v.includes('edrpou'))) {
+            if (!v || v.length > 60000 || !v.includes('{')) continue;
+            if (/(?:fullName|lastName|firstName|name|fio|pib|tin|ipn|edrpou|taxId|rnokpp|taxpayer|account)/i.test(v)) {
               try {
-                const p = JSON.parse(v);
-                if (!name && (p.fullName || p.name || p.fio)) name = p.fullName || p.name || p.fio;
-                if (!code && (p.tin || p.ipn || p.edrpou || p.taxId || p.code)) code = String(p.tin || p.ipn || p.edrpou || p.taxId || p.code);
+                const parsed = JSON.parse(v);
+                const res = extractTaxpayerFromJsonObj(parsed, 0);
+                if (!name && res.name && !isInvalidMenuNoise(res.name)) name = res.name;
+                if (!code && res.code) code = res.code;
+                if (name && code) break;
               } catch (e) {}
             }
           }
         };
         if (typeof sessionStorage !== 'undefined') checkStorage(sessionStorage);
-        if (typeof localStorage !== 'undefined') checkStorage(localStorage);
+        if ((!name || !code) && typeof localStorage !== 'undefined') checkStorage(localStorage);
+      }
+
+      // 5. Persist freshly scraped live values (overwrite stale cache) or fall back cleanly
+      if (typeof sessionStorage !== 'undefined') {
+        if (name) {
+          sessionStorage.setItem('kadergo_taxpayer_name', name);
+        } else {
+          const cachedName = sessionStorage.getItem('kadergo_taxpayer_name') || '';
+          if (cachedName && !isInvalidMenuNoise(cachedName)) {
+            name = cachedName;
+          } else if (cachedName) {
+            sessionStorage.removeItem('kadergo_taxpayer_name');
+          }
+        }
+        if (code) {
+          sessionStorage.setItem('kadergo_taxpayer_code', code);
+        } else {
+          code = sessionStorage.getItem('kadergo_taxpayer_code') || '';
+        }
       }
     } catch (e) {}
     return { name, code };

@@ -32,6 +32,7 @@ window.KaderGo = window.KaderGo || {};
       onEnd,
       flow,
       includeQuarters,
+      fopGroup,
       taxSystem,
       taxpayerName,
       taxpayerCode
@@ -313,13 +314,16 @@ window.KaderGo = window.KaderGo || {};
       }
 
       let bookRes;
+      const tp = (Cabinet && typeof Cabinet.getTaxpayerInfo === 'function') ? Cabinet.getTaxpayerInfo() : {};
+      const resolvedName = taxpayerName || tp.name || '';
+      const resolvedCode = taxpayerCode || tp.code || '';
+
       if (isGeneralTax && window.KaderGo.GeneralBookExcel) {
-        const tp = (Cabinet && typeof Cabinet.getTaxpayerInfo === 'function') ? Cabinet.getTaxpayerInfo() : {};
         bookRes = window.KaderGo.GeneralBookExcel.buildGeneralBookXlsxData({
           year: targetYear,
           dailyData,
-          taxpayerName: taxpayerName || tp.name || '',
-          taxpayerCode: taxpayerCode || tp.code || '',
+          taxpayerName: resolvedName,
+          taxpayerCode: resolvedCode,
           workerSalaries,
           taxPayments: (generalTaxData && generalTaxData.operations) || []
         });
@@ -327,7 +331,10 @@ window.KaderGo = window.KaderGo || {};
         bookRes = IncomeBookExcel.buildIncomeBookXlsxData({
           year: targetYear,
           monthlyData,
-          includeQuarters: includeQuarters !== false
+          includeQuarters: includeQuarters !== false,
+          fopGroup: fopGroup || null,
+          taxpayerName: resolvedName,
+          taxpayerCode: resolvedCode
         });
       }
 
@@ -356,7 +363,7 @@ window.KaderGo = window.KaderGo || {};
         zipData = zip.toUint8Array();
         zipFileName = isGeneralTax
           ? (bookRes.surname ? `Книга_загальна_система_${bookRes.surname}_${targetYear}.zip` : `Книга_загальна_система_${targetYear}.zip`)
-          : `Книга_обліку_доходів_${targetYear}_рік.zip`;
+          : (bookRes.surname ? `Книга_обліку_доходів_${bookRes.surname}_${targetYear}_рік.zip` : `Книга_обліку_доходів_${targetYear}_рік.zip`);
       }
 
       if (wasCancelled || isAborted()) {
